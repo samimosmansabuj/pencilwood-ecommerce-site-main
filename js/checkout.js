@@ -1380,7 +1380,8 @@ async function saveOrderAttemptIfPossible() {
             variant_id: item.variant_id || null,
             quantity: item.quantity
         })),
-        source: "checkout"
+        source: "checkout",
+        page_url: window.location.href
     };
 
     try {
@@ -1541,6 +1542,7 @@ async function placeOrder() {
                 showOtpVerifyModal({
                     phone: data.phone || phone,
                     message: data.message,
+                    purpose: data.order_otp ? "order" : "blocked",
                     apiBase: API_BASE,
                     orderEndpoint: "/api/checkout/place-order/",
                     orderPayload: body,

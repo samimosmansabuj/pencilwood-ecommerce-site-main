@@ -479,6 +479,7 @@ function setupModal() {
                         showOtpVerifyModal({
                             phone: result.phone || customerData.phone,
                             message: result.message,
+                            purpose: result.order_otp ? "order" : "blocked",
                             apiBase: ENV.API_BASE_URL,
                             orderEndpoint: "/site/api/create-order/",
                             orderPayload: payload,
@@ -545,3 +546,18 @@ function showCampaignBadge(product) {
     corner.appendChild(band);
     host.appendChild(corner);
 }
+
+
+window.bindOrderAttempt(["orderName", "orderPhoneNumber", "orderAddress", "deliverydistrict", "modalQuantity"], function () {
+    if (!productID) return null;
+    const value = function (id) { return (document.getElementById(id)?.value || "").trim(); };
+    return {
+        customer: {
+            name: value("orderName"),
+            phone: value("orderPhoneNumber"),
+            district: value("deliverydistrict"),
+            address: value("orderAddress"),
+        },
+        products: [{ id: productID, quantity: Number(value("modalQuantity")) || 1 }],
+    };
+});

@@ -2,6 +2,15 @@
    BLOCKED-CUSTOMER OTP OVERRIDE MODAL
 ========================================= */
 
+function otpSendBody(phone, orderPayload, purpose) {
+    const payload = orderPayload || {};
+    const customer = payload.customer || { name: payload.name, address: payload.address, district: payload.district };
+    const context = typeof window.buildOtpContext === "function"
+        ? window.buildOtpContext(customer, payload.products || payload.items || [])
+        : {};
+    return Object.assign({ phone }, context, purpose ? { purpose } : {});
+}
+
 function showOtpVerifyModal(options) {
 
     const {
@@ -10,6 +19,7 @@ function showOtpVerifyModal(options) {
         apiBase,
         orderEndpoint,
         orderPayload,
+        purpose,
         onSuccess
     } = options;
 
@@ -93,7 +103,7 @@ function showOtpVerifyModal(options) {
             const res = await fetch(`${apiBase}/api/send-otp/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ phone })
+                body: JSON.stringify(otpSendBody(phone, orderPayload, purpose))
             });
             const data = await res.json();
 

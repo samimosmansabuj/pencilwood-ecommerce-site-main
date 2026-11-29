@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
   <link rel="stylesheet" href="css/home.css?v=7212">
-  <link rel="stylesheet" href="css/products.css?v=7212">
+  <link rel="stylesheet" href="css/products.css?v=7214">
   <link rel="stylesheet" href="css/product.css?v=7212">
   <link rel="stylesheet" href="css/info-pages.css?v=7212">
 
@@ -68,19 +68,9 @@
 
       <div class="filter-left">
 
-        <label>
-
-          <span>Category:</span>
-
-          <select id="filterCategory" onchange="applyFilters()">
-
-            <option value="all">
-              All
-            </option>
-
-          </select>
-
-        </label>
+        <button type="button" class="cat-open-btn" data-open-cats>
+          <i class="fa fa-bars"></i> Categories
+        </button>
 
         <label>
 
@@ -120,32 +110,20 @@
 
     </div>
 
-    <!-- PRODUCTS -->
-    <div class="products-grid" id="productsGrid"></div>
+    <div class="pl-layout">
+      <div class="cat-overlay" id="catOverlay"></div>
+      <aside class="cat-sidebar" id="catSidebar">
+        <div class="cs-head">
+          <span>Categories</span>
+          <button id="catClose" aria-label="Close">×</button>
+        </div>
+        <div id="catTree"></div>
+      </aside>
 
-    <!-- PAGINATION -->
-    <div class="pagination">
-
-      <button onclick="goPage(1)">
-        « First
-      </button>
-
-      <button onclick="prevPage()">
-        ‹ Prev
-      </button>
-
-      <span id="pageNumbers"></span>
-
-      <button onclick="nextPage()">
-        Next ›
-      </button>
-
-      <button onclick="goPage(Math.ceil(filteredProducts.length / perPage))">
-
-        Last »
-
-      </button>
-
+      <div class="pl-main">
+        <div class="products-grid" id="productsGrid"></div>
+        <div class="pagination" id="pagination"></div>
+      </div>
     </div>
 
     <!-- SOCIAL -->
@@ -207,7 +185,7 @@
   <script src="js/wishlist.js?v=7212"></script>
 
   <script src="js/auth.js?v=7212"></script>
-  <script src="js/product_list.js?v=7212"></script>
+  <script src="js/product-list-page.js?v=7214"></script>
 
 </body>
 
