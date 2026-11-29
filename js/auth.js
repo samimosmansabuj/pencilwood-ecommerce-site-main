@@ -227,7 +227,11 @@ async function startForgotPassword() {
         const response = await fetch(`${API_BASE}/api/send-otp/`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ phone: LOGIN_FLOW_PHONE })
+            body: JSON.stringify({
+                phone: LOGIN_FLOW_PHONE,
+                purpose: "reset_password",
+                visitor_id: typeof window.getVisitorId === "function" ? window.getVisitorId() : undefined
+            })
         });
         const data = await response.json();
 

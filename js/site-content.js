@@ -327,7 +327,7 @@ function renderProductHomeSection(wrapper, section) {
             ${headHtml}
             <div class="lp-body category-tiles-grid">
                 ${items.map((c) => `
-                    <a class="category-tile" href="product-list.html?category=${c.id}">
+                    <a class="category-tile" href="/product-list?category=${c.slug || c.id}">
                         <div class="category-tile-img">
                             <img src="${c.banner ? resolveSiteAssetUrl(c.banner) : 'images/placeholder.png'}" alt="${escapeHtml(c.name)}">
                         </div>

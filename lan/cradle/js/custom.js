@@ -779,6 +779,7 @@ orderForm.addEventListener("submit", async function (e) {
             showOtpVerifyModal({
                 phone: data.phone || customerData.phone,
                 message: data.message,
+                purpose: data.order_otp ? "order" : "blocked",
                 apiBase: ENV.API_BASE_URL,
                 orderEndpoint: "/site/api/create-order/",
                 orderPayload: formData,
@@ -834,3 +835,27 @@ band.appendChild(off);
 corner.appendChild(band);
 host.appendChild(corner);
 }
+
+function getSummaryProducts() {
+    const products = [];
+    document.querySelectorAll("#productSummary .summary-row").forEach(function (row) {
+        const id = parseInt(row.dataset.productId, 10);
+        const quantity = parseInt(row.querySelector(".qty")?.textContent, 10) || 0;
+        if (id && quantity > 0) products.push({ id: id, quantity: quantity });
+    });
+    return products;
+}
+
+function getAttemptCustomer() {
+    const value = function (id) { return (document.getElementById(id)?.value || "").trim(); };
+    return {
+        name: value("name"),
+        phone: value("phone"),
+        district: value("deliverydistrict"),
+        address: value("address"),
+    };
+}
+
+window.bindOrderAttempt(["name", "phone", "deliverydistrict", "address"], function () {
+    return { customer: getAttemptCustomer(), products: getSummaryProducts() };
+}, "#productSummary");
