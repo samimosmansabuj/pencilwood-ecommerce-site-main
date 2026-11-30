@@ -9,31 +9,12 @@
 (function () {
   'use strict';
 
-  // 1. REGISTER SERVICE WORKER
+  // 1. SERVICE WORKER REMOVED: clean URLs are handled by the server (.htaccess).
+  //    Unregister any old worker still installed in visitors' browsers.
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker
-        .register('/sw.js', { scope: '/' })
-        .then((reg) => {
-          // Check for worker updates
-          reg.onupdatefound = () => {
-            const installingWorker = reg.installing;
-            if (installingWorker) {
-              installingWorker.onstatechange = () => {
-                if (
-                  installingWorker.state === 'installed' &&
-                  navigator.serviceWorker.controller
-                ) {
-                  // New worker available
-                }
-              };
-            }
-          };
-        })
-        .catch((err) => {
-          console.warn('Service Worker registration skipped/failed:', err);
-        });
-    });
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => regs.forEach((r) => r.unregister()))
+      .catch(() => {});
   }
 
   // 2. DETECT PRODUCT SLUG FROM PATHNAME OR QUERY
