@@ -18,9 +18,11 @@
     <div class="nav-middle">
       <!-- SEARCH WRAP (DESKTOP ONLY) -->
       <div class="search-wrap">
-        <input class="search-in" type="text" placeholder="Search Cradle, Mobile Stands, Calendar Holders...">
+        <input class="search-in" type="text" autocomplete="off" aria-autocomplete="list" placeholder="Search Cradle, Mobile Stands, Calendar Holders...">
         <button class="search-go">🔍</button>
       </div>
+      <!-- LIVE SEARCH SUGGESTIONS (DESKTOP) -->
+      <div id="searchSuggestDesktop" class="search-suggest" role="listbox" hidden></div>
     </div>
 
     <div class="nav-right">
@@ -77,13 +79,16 @@
 <!-- SEARCH OVERLAY -->
 <div id="searchOverlay" class="search-overlay">
 
-  <div class="search-box">
+  <div class="search-sheet">
+    <div class="search-head">
+      <span class="search-head-title">Search Products</span>
+      <button id="closeSearch" type="button" aria-label="Close search"><i class="fa fa-times"></i></button>
+    </div>
 
-    <input type="text" id="mobileSearchInput" placeholder="Search products...">
-
-    <button id="mobileSearchBtn">🔍</button>
-    <button id="closeSearch">✕</button>
-
+    <div class="search-box">
+      <input type="text" id="mobileSearchInput" placeholder="Search products..." autocomplete="off" enterkeyhint="search">
+      <button id="mobileSearchBtn" type="button" aria-label="Search"><i class="fa fa-search"></i></button>
+    </div>
   </div>
 
   <div id="searchSuggestions" class="search-suggestions"></div>

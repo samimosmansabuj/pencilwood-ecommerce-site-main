@@ -905,6 +905,7 @@ function openWishlist() {
 function openSearch() {
     document.getElementById("searchOverlay")
         ?.classList.add("on");
+    document.body.classList.add("search-open");
 
     setTimeout(() => {
         document.getElementById("mobileSearchInput")?.focus();
@@ -914,6 +915,7 @@ function openSearch() {
 function closeSearch() {
     document.getElementById("searchOverlay")
         ?.classList.remove("on");
+    document.body.classList.remove("search-open");
 }
 
 function applySearch(query) {
@@ -945,40 +947,205 @@ function goSearch(query) {
         `/product-list?search=${encodeURIComponent(query)}`;
 }
 
+const SEARCH_SUGGEST_LIMIT = 10;
+const SEARCH_SUGGEST_MIN_CHARS = 1;
+const SEARCH_SUGGEST_DELAY = 200;
+function _ssEscape(str) {
+    return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function _ssImageUrl(img) {
+    if (!img) return "/images/pencilwood-bd-logo.png";
+    return img.startsWith("http") ? img : API_BASE + img;
+}
+
+function _ssHighlight(name, q) {
+    const safe = _ssEscape(name);
+    if (!q) return safe;
+    const i = name.toLowerCase().indexOf(q.toLowerCase());
+    if (i === -1) return safe;
+    return _ssEscape(name.slice(0, i)) +
+        "<mark>" + _ssEscape(name.slice(i, i + q.length)) + "</mark>" +
+        _ssEscape(name.slice(i + q.length));
+}
+
+function attachLiveSearch(input, box, onPick) {
+    if (!input || !box || input.dataset.liveSearch === "1") return;
+    input.dataset.liveSearch = "1";
+
+    let timer = null;
+    let controller = null;
+    let items = [];
+    let active = -1;
+    let lastQuery = "";
+
+    const hide = () => {
+        box.hidden = true;
+        box.classList.remove("on");
+        active = -1;
+    };
+
+    const show = () => {
+        box.hidden = false;
+        box.classList.add("on");
+    };
+
+    const setActive = (idx) => {
+        const rows = box.querySelectorAll(".ss-item");
+        rows.forEach(r => r.classList.remove("active"));
+        active = idx;
+        if (idx >= 0 && rows[idx]) {
+            rows[idx].classList.add("active");
+            rows[idx].scrollIntoView({ block: "nearest" });
+        }
+    };
+
+    const render = (list, q) => {
+        items = list;
+        active = -1;
+
+        if (!list.length) {
+            box.innerHTML = `
+                <div class="ss-empty">
+                    <i class="fa fa-search ss-empty-ico"></i>
+                    <div class="ss-empty-title">No products found for "${_ssEscape(q)}"</div>
+                    <div class="ss-empty-sub">Try different keywords or check spelling</div>
+                </div>`;
+            show();
+            return;
+        }
+
+        box.innerHTML = list.map((p, i) => `
+            <a class="ss-item" role="option" data-i="${i}" href="/product/${encodeURIComponent(p.slug)}">
+                <img class="ss-img" src="${_ssImageUrl(p.image)}" alt="" loading="lazy"
+                     onerror="this.onerror=null;this.src='/images/pencilwood-bd-logo.png'">
+                <span class="ss-name">${_ssHighlight(p.name, q)}</span>
+            </a>
+        `).join("");
+        show();
+    };
+
+    const fetchSuggestions = async (q) => {
+        if (controller) controller.abort();
+        controller = new AbortController();
+        try {
+            const res = await fetch(
+                `${API_BASE}/api/ecom/search-suggest/?q=${encodeURIComponent(q)}&limit=${SEARCH_SUGGEST_LIMIT}`,
+                { signal: controller.signal }
+            );
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const json = await res.json();
+            if (input.value.trim() !== q) return;
+            render((json && json.data) || [], q);
+        } catch (err) {
+            if (err.name === "AbortError") return;
+            console.error("SEARCH SUGGEST ERROR:", err);
+            hide();
+        }
+    };
+
+    input.addEventListener("input", () => {
+        const q = input.value.trim();
+        clearTimeout(timer);
+
+        if (q.length < SEARCH_SUGGEST_MIN_CHARS) {
+            if (controller) controller.abort();
+            box.innerHTML = "";
+            hide();
+            return;
+        }
+        if (q === lastQuery && !box.hidden) return;
+        lastQuery = q;
+        timer = setTimeout(() => fetchSuggestions(q), SEARCH_SUGGEST_DELAY);
+    });
+
+    input.addEventListener("focus", () => {
+        if (box.innerHTML.trim() && input.value.trim()) show();
+    });
+
+    input.addEventListener("keydown", (e) => {
+        const rows = box.querySelectorAll(".ss-item");
+
+        if (e.key === "ArrowDown" && rows.length) {
+            e.preventDefault();
+            setActive((active + 1) % rows.length);
+        } else if (e.key === "ArrowUp" && rows.length) {
+            e.preventDefault();
+            setActive(active <= 0 ? rows.length - 1 : active - 1);
+        } else if (e.key === "Escape") {
+            hide();
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (active >= 0 && items[active]) {
+                onPick(items[active]);            } else {
+                const q = input.value.trim();                if (q) goSearch(q);
+            }
+        }
+    });
+
+    box.addEventListener("click", (e) => {
+        const row = e.target.closest(".ss-item");
+        if (!row) return;
+        e.preventDefault();
+        const p = items[Number(row.dataset.i)];
+        if (p) onPick(p);
+    });
+
+    document.addEventListener("click", (e) => {
+        if (e.target === input || box.contains(e.target)) return;
+        if (input.closest(".search-wrap")?.contains(e.target)) return;
+        hide();
+    });
+}
+
+function goToSuggestedProduct(p) {
+    if (typeof window.trackEvent === "function") {
+        window.trackEvent("search", { query: p.name });
+    }
+    if (typeof closeSearch === "function") closeSearch();
+    window.location.href = `/product/${encodeURIComponent(p.slug)}`;
+}
+
 function bindSearch() {
 
     const searchInput = document.querySelector(".search-in");
+    const searchGo = document.querySelector(".search-go");
+    const desktopBox = document.getElementById("searchSuggestDesktop");
 
+    const overlay = document.getElementById("searchOverlay");
     const mobileInput = document.getElementById("mobileSearchInput");
     const mobileBtn = document.getElementById("mobileSearchBtn");
     const closeBtn = document.getElementById("closeSearch");
+    const mobileBox = document.getElementById("searchSuggestions");
 
-    if (searchInput) {
-        searchInput.onkeypress = (e) => {
-            if (e.key === "Enter") {
-                const q = searchInput.value.trim();
-                if (q) goSearch(q);
-            }
+    attachLiveSearch(searchInput, desktopBox, goToSuggestedProduct);
+
+    if (searchGo && searchInput) {
+        searchGo.onclick = () => {
+            const q = searchInput.value.trim();
+            if (q) goSearch(q);
         };
     }
 
-    if (mobileBtn && mobileInput) {
+    attachLiveSearch(mobileInput, mobileBox, goToSuggestedProduct);
 
+    if (mobileBtn && mobileInput) {
         mobileBtn.onclick = () => {
             const q = mobileInput.value.trim();
             if (q) goSearch(q);
-        };
-
-        mobileInput.onkeypress = (e) => {
-            if (e.key === "Enter") {
-                const q = mobileInput.value.trim();
-                if (q) goSearch(q);
-            }
         };
     }
 
     if (closeBtn) {
         closeBtn.onclick = closeSearch;
+    }
+
+    if (overlay) {
+        overlay.addEventListener("click", (e) => {
+            if (e.target === overlay) closeSearch();
+        });
     }
 }
 
