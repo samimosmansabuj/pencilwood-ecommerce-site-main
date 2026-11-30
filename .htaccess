@@ -24,7 +24,10 @@ RewriteRule ^ - [L]
 #     (URL in the browser stays the same; :product is only for a readable URL)
 #     Physical files (/lan/cradle/css/.., /lan/cradle/js/..) are already served by rule 1.
 # ----------------------------------------------------------------------
-RewriteRule ^L/[^/]+/([a-zA-Z0-9_-]+)/?$ L/$1/index.html [L,QSA]
+RewriteRule ^lan/[^/]+/([a-zA-Z0-9_-]+)/?$ lan/$1/index.html [L,QSA]
+
+# 1c. CAMPAIGN PAGES: /campaign/:slug -> campaign.html (page JS reads slug from the path)
+RewriteRule ^campaign/([a-zA-Z0-9_-]+)/?$ campaign.html [L,QSA]
 
 # ----------------------------------------------------------------------
 # 2. REDIRECT /index.html TO ROOT / (301 Permanent Redirect)
