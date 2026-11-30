@@ -1386,15 +1386,9 @@ async function loadRelatedProducts(product) {
     if (!container) return;
 
     try {
-        const res = await fetch(`${API_BASE}/api/ecom/products/`);
+        const res = await fetch(`${API_BASE}/api/ecom/products/${encodeURIComponent(product.slug)}/related/?limit=6`);
         const data = await res.json();
-
-        let products = [];
-        if (data?.results?.data) products = data.results.data;
-        else if (data?.data) products = data.data;
-        else if (Array.isArray(data)) products = data;
-
-        const related = products.filter(p => p.id !== product.id).slice(0, 6);
+        const related = Array.isArray(data?.data) ? data.data : [];
 
         container.innerHTML = "";
 
