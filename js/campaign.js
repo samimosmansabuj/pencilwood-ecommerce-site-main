@@ -53,7 +53,7 @@
         if (document.querySelector('link[href*="campaign.css"]')) return;
         const l = document.createElement("link");
         l.rel = "stylesheet";
-        l.href = "css/campaign.css?v=2";
+        l.href = "css/campaign.css?v=4";
         document.head.appendChild(l);
     }
 
@@ -232,6 +232,207 @@
             '</div></a>';
     }
 
+    function homeMetaHtml(c) {
+        const live = c.status === "live";
+        const chip = live
+            ? '<span class="cmp-chip cmp-chip-live"><i></i>Live</span>'
+            : '<span class="cmp-chip cmp-chip-soon">Coming soon</span>';
+        const count = '<span class="cmp-hc-count" ' + (live
+            ? countAttrs(c.end_at, "full-end", "end", c.slug)
+            : countAttrs(c.start_at, "full-start", "start", c.slug)) + '></span>';
+        return chip + count;
+    }
+
+    function renderHomeHeadMeta(grid, items, useHead) {
+        const sec = grid.closest(".cmp-home");
+        const head = sec && sec.querySelector(".lp-head");
+        if (!head) return;
+        const old = head.querySelector(".cmp-hmeta");
+        if (old) old.remove();
+        if (!useHead) return;
+        const box = document.createElement("div");
+        box.className = "cmp-hmeta";
+        box.innerHTML = items.map((c, k) =>
+            '<div class="cmp-hmeta-item' + (k === 0 ? " on" : "") + '">' +
+            '<span class="cmp-hmeta-title">' + esc(c.hero_title || c.title) + '</span>' + homeMetaHtml(c) + '</div>'
+        ).join("");
+        const more = head.querySelector(".cmp-viewall");
+        if (more) head.insertBefore(box, more);
+        else head.appendChild(box);
+    }
+
+    function homeCardHtml(c) {
+        const live = c.status === "live";
+        const desktop = imgUrl(c.banner_desktop || c.thumbnail || c.banner_mobile);
+        const mobile = imgUrl(c.banner_mobile);
+        let media;
+        if (!desktop) {
+            media = '<div class="cmp-hc-ph"></div>';
+        } else if (mobile && mobile !== desktop) {
+            media = '<picture><source media="(max-width: 600px)" srcset="' + esc(mobile) + '"><img src="' + esc(desktop) + '" alt="' + esc(c.title) + '" loading="lazy"></picture>';
+        } else {
+            media = '<img src="' + esc(desktop) + '" alt="' + esc(c.title) + '" loading="lazy">';
+        }
+        return '<a class="cmp-hc" href="' + campaignUrl(c.slug) + '" aria-label="' + esc(c.title) + '">' +
+            '<div class="cmp-hc-img">' + media + '</div>' +
+            '<div class="cmp-hc-bar">' +
+            '<div class="cmp-hc-title">' + esc(c.hero_title || c.title) + '</div>' +
+            '<div class="cmp-hc-meta">' + homeMetaHtml(c) + '</div>' +
+            '</div></a>';
+    }
+
+    const PEEK_PAD = 12;
+    const PEEK_GAP = 10;
+    const peekQuery = window.matchMedia ? window.matchMedia("(max-width: 600px)") : null;
+    let homeSliderTimer = null;
+    let homePeekTrack = null;
+    let homePeekBound = false;
+
+    function stopHomeSlider() {
+        if (homeSliderTimer) clearInterval(homeSliderTimer);
+        homeSliderTimer = null;
+    }
+
+    function peekSlides(track) {
+        return Array.from(track.children).filter(el => el.classList.contains("cmp-hslide"));
+    }
+
+    function sizePeekCards(track) {
+        const m = track._peek;
+        if (!m) return;
+        const p = track.scrollLeft / m.step;
+        peekSlides(track).forEach((slide, i) => {
+            const d = i - p;
+            let w = m.large;
+            if (d >= 1) w = m.small;
+            else if (d > 0) w = m.large - (m.large - m.small) * d;
+            slide.firstElementChild.style.width = w + "px";
+        });
+    }
+
+    function layoutPeek(track) {
+        const slides = peekSlides(track);
+        const spacer = track.querySelector(".cmp-hend");
+        if (!peekQuery || !peekQuery.matches) {
+            track._peek = null;
+            track.style.removeProperty("--cmp-l");
+            slides.forEach(slide => {
+                slide.style.width = "";
+                slide.firstElementChild.style.width = "";
+            });
+            if (spacer) spacer.remove();
+            return;
+        }
+        const full = track.clientWidth;
+        if (!full) return;
+        const small = Math.round(full * 0.11);
+        const large = full - PEEK_PAD * 2 - small - PEEK_GAP;
+        const step = large + PEEK_GAP;
+        track._peek = { large: large, small: small, step: step };
+        track.style.setProperty("--cmp-l", large + "px");
+        slides.forEach(slide => { slide.style.width = step + "px"; });
+        let end = spacer;
+        if (!end) {
+            end = document.createElement("div");
+            end.className = "cmp-hend";
+            track.appendChild(end);
+        }
+        end.style.width = (small + PEEK_PAD) + "px";
+        sizePeekCards(track);
+    }
+
+    function bindPeekEvents() {
+        if (homePeekBound) return;
+        homePeekBound = true;
+        const relayout = () => { if (homePeekTrack && document.body.contains(homePeekTrack)) layoutPeek(homePeekTrack); };
+        window.addEventListener("resize", relayout);
+        if (peekQuery && peekQuery.addEventListener) peekQuery.addEventListener("change", relayout);
+    }
+
+    function setupHomeSlider(root) {
+        const track = root.querySelector(".cmp-htrack");
+        const slides = peekSlides(track);
+        const dots = root.querySelectorAll(".cmp-hdot");
+        const total = slides.length;
+        let idx = 0;
+        let frame = 0;
+
+        homePeekTrack = track;
+        bindPeekEvents();
+        layoutPeek(track);
+
+        function offsetOf(i) {
+            return slides[i].offsetLeft - slides[0].offsetLeft;
+        }
+        function paint() {
+            dots.forEach((d, k) => d.classList.toggle("on", k === idx));
+            const sec = root.closest(".cmp-home");
+            if (sec) sec.querySelectorAll(".cmp-hmeta-item").forEach((m, k) => m.classList.toggle("on", k === idx));
+        }
+        function go(i) {
+            idx = (i + total) % total;
+            const left = offsetOf(idx);
+            if (track.scrollTo) track.scrollTo({ left: left, behavior: "smooth" });
+            else track.scrollLeft = left;
+            paint();
+        }
+        function start() {
+            stopHomeSlider();
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            homeSliderTimer = setInterval(() => {
+                if (!document.body.contains(root)) { stopHomeSlider(); return; }
+                if (track.scrollWidth <= track.clientWidth + 1) return;
+                go(idx + 1);
+            }, 4500);
+        }
+
+        track.addEventListener("scroll", () => {
+            let best = idx;
+            let gap = Infinity;
+            for (let i = 0; i < total; i++) {
+                const d = Math.abs(track.scrollLeft - offsetOf(i));
+                if (d < gap) { gap = d; best = i; }
+            }
+            if (best !== idx) { idx = best; paint(); }
+            if (!frame) {
+                frame = requestAnimationFrame(() => { frame = 0; sizePeekCards(track); });
+            }
+        }, { passive: true });
+        const prev = root.querySelector(".cmp-hprev");
+        const next = root.querySelector(".cmp-hnext");
+        if (prev) prev.addEventListener("click", () => { go(idx - 1); start(); });
+        if (next) next.addEventListener("click", () => { go(idx + 1); start(); });
+        dots.forEach((d, k) => d.addEventListener("click", () => { go(k); start(); }));
+        root.addEventListener("pointerenter", stopHomeSlider);
+        root.addEventListener("pointerleave", start);
+        root.addEventListener("touchstart", stopHomeSlider, { passive: true });
+        root.addEventListener("touchend", start, { passive: true });
+        paint();
+        start();
+    }
+
+    function renderHomeCampaigns(grid, list) {
+        stopHomeSlider();
+        homePeekTrack = null;
+        const items = list.slice(0, 10);
+        renderHomeHeadMeta(grid, items, items.length === 1 || items.length > 3);
+        if (items.length === 1) {
+            grid.className = "cmp-hgrid cmp-hgrid-1";
+            grid.innerHTML = homeCardHtml(items[0]);
+            return;
+        }
+        const many = items.length > 3;
+        grid.className = "cmp-hslider" + (many ? "" : " cmp-hs-few cmp-hs-" + items.length);
+        grid.innerHTML =
+            '<div class="cmp-htrack">' + items.map(c => '<div class="cmp-hslide">' + homeCardHtml(c) + '</div>').join("") + '</div>' +
+            (many
+                ? '<button type="button" class="cmp-hnav cmp-hprev" aria-label="Previous campaign">&#8249;</button>' +
+                  '<button type="button" class="cmp-hnav cmp-hnext" aria-label="Next campaign">&#8250;</button>' +
+                  '<div class="cmp-hdots">' + items.map((c, k) => '<button type="button" class="cmp-hdot" aria-label="Campaign ' + (k + 1) + '"></button>').join("") + '</div>'
+                : "");
+        setupHomeSlider(grid);
+    }
+
     /* ---------- HOME SECTION ---------- */
     async function initHomeSection() {
         const sec = document.getElementById("campaignsSection");
@@ -241,11 +442,12 @@
         async function render(force) {
             let list = [];
             try { list = await getList(force); } catch (e) { list = []; }
-            if (!list.length) { sec.style.display = "none"; grid.innerHTML = ""; return; }
-            grid.innerHTML = list.slice(0, 6).map(campaignCardHtml).join("");
+            if (!list.length) { stopHomeSlider(); sec.style.display = "none"; grid.innerHTML = ""; return; }
+            renderHomeCampaigns(grid, list);
             sec.style.display = "";
+            if (homePeekTrack) layoutPeek(homePeekTrack);
             const more = document.getElementById("campaignsViewAll");
-            if (more) more.style.display = list.length > 2 ? "" : "none";
+            if (more) more.style.display = list.length > 3 ? "" : "none";
         }
         await render(false);
 
