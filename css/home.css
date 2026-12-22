@@ -3871,3 +3871,123 @@ body.search-open {
     margin-top: 4px;
     font-size: 11.5px;
 }
+
+.search-wrap {
+    gap: 0;
+    max-width: 520px;
+    padding: 3px;
+    overflow: visible;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid rgba(255, 255, 255, .7);
+    box-shadow: 0 2px 10px rgba(46, 26, 14, .22);
+    transition: box-shadow .25s ease, border-color .25s ease;
+}
+
+.search-wrap:focus-within {
+    border-color: #fff;
+    box-shadow: 0 0 0 3px rgba(46, 26, 14, .28), 0 6px 18px rgba(46, 26, 14, .28);
+}
+
+.search-in {
+    min-width: 0;
+    padding: 9px 8px 9px 18px;
+    background: transparent;
+    color: #2E1A0E;
+    font-size: 13.5px;
+    letter-spacing: .2px;
+}
+
+.search-in::placeholder {
+    color: #9A8B7A;
+}
+
+.search-go {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4A2E1B 0%, #2E1A0E 100%);
+    color: #F1C97B;
+    transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+
+.search-go:hover {
+    background: linear-gradient(135deg, #5A3820 0%, #3A2213 100%);
+    color: #fff;
+    transform: scale(1.06);
+}
+
+.search-go:active {
+    transform: scale(.96);
+}
+
+.search-go svg {
+    display: block;
+}
+
+@media (min-width: 769px) {
+    body {
+        padding-top: 44px;
+    }
+
+    .topnav-in {
+        height: 44px;
+    }
+
+    .logo-icon {
+        width: 28px;
+        height: 28px;
+    }
+
+    .search-wrap {
+        padding: 2px;
+    }
+
+    .search-in {
+        padding: 6px 8px 6px 16px;
+        font-size: 13px;
+    }
+
+    .search-go {
+        width: 30px;
+        height: 30px;
+    }
+
+    .search-go svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .nav-ic {
+        padding: 2px 8px;
+    }
+
+    .subnav {
+        top: 44px;
+    }
+
+    .subnav a {
+        padding: 5px 12px;
+    }
+}
+
+@media (min-width: 601px) {
+    .page:has(> #heroSliderSection) .lp-head {
+        box-sizing: border-box;
+        min-height: 33px;
+        padding: 4px 14px;
+        align-items: center;
+    }
+
+    .page:has(> #heroSliderSection) .lp-title {
+        font-size: .92rem;
+    }
+
+    .page:has(> #heroSliderSection) .lp-title::before {
+        height: 14px;
+    }
+}

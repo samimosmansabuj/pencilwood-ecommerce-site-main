@@ -51,7 +51,7 @@ async function initComponents() {
     // Campaign helpers (cart drawer lines, campaign tags) + site popup. Loaded on every page.
     if (!window.PWCampaign && !document.querySelector('script[src*="campaign.js"]')) {
         const cmpScript = document.createElement("script");
-        cmpScript.src = "js/campaign.js?v=1";
+        cmpScript.src = "js/campaign.js?v=3";
         document.body.appendChild(cmpScript);
     }
     if (!window.PWPopup && !document.querySelector('script[src*="popup.js"]')) {
