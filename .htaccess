@@ -29,6 +29,11 @@ RewriteRule ^lan/[^/]+/([a-zA-Z0-9_-]+)/?$ lan/$1/index.html [L,QSA]
 # 1c. CAMPAIGN PAGES: /campaign/:slug -> campaign.html (page JS reads slug from the path)
 RewriteRule ^campaign/([a-zA-Z0-9_-]+)/?$ campaign.html [L,QSA]
 
+# 1d. WHOLESALE PAGES: same files as the retail pages, the channel comes from the URL
+RewriteRule ^wholesale/?$ /wholesale/product-list [R=302,L]
+RewriteRule ^wholesale/(product-list|cart|checkout|wishlist)/?$ $1.html [L,QSA]
+RewriteRule ^wholesale/product/([a-zA-Z0-9_-]+)/?$ product-details.html?slug=$1 [L,QSA]
+
 # ----------------------------------------------------------------------
 # 2. REDIRECT /index.html TO ROOT / (301 Permanent Redirect)
 # ----------------------------------------------------------------------

@@ -63,8 +63,7 @@ async function loadProducts() {
         // });
         /* SET PER-PAGE DYNAMICALLY: 18 for product-list, 12 for home/index */
         if (
-            window.location.pathname.includes("product-list") ||
-            window.location.pathname.includes("all_product")
+            window.location.pathname.includes("product-list")
         ) {
             perPage = 18;
         } else {

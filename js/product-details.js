@@ -90,7 +90,7 @@ function clearVariantGlow() {
 
 function openProduct(slug) {
     if (!slug) return;
-    window.location.href = `/product/${slug}`;
+    window.location.href = PWChannel.url(`/product/${slug}`);
 }
 
 function getProductSlug() {
@@ -875,6 +875,7 @@ function renderPriceAndStock(price, discountPrice, stock) {
 
     document.getElementById("productPrice").textContent = `৳ ${finalPrice}`;
     document.getElementById("stickyPrice").textContent = `৳ ${finalPrice}`;
+    PWChannel.paintProduct(CURRENT_PRODUCT, customExtra);
 
     document.getElementById("productOldPrice").textContent = oldPriceText;
     document.getElementById("stickyOldPrice").textContent = oldPriceText;
@@ -1112,20 +1113,19 @@ function setupButtons(product, slug) {
                 ...(camp ? { campaign: camp.campaign, campaign_price: camp.campaign_price } : {})
             });
 
-            if (typeof window.trackEvent === "function") {
-                window.trackEvent("add_to_cart", {
-                    product_id: product.id,
-                    variant_id: SELECTED_VARIANT ? SELECTED_VARIANT.id : null,
-                    quantity: 1,
-                    ...(camp ? { campaign: camp.campaign } : {}),
-                });
-            }
+            const quantity = PWChannel.quantityFor(product.id);
+            const trackedCartItem = {
+                product_id: product.id,
+                variant_id: SELECTED_VARIANT ? SELECTED_VARIANT.id : null,
+                quantity,
+                ...(camp ? { campaign: camp.campaign } : {}),
+            };
 
             const token = localStorage.getItem("access") || localStorage.getItem("token");
 
             if (!token) {
                 const variant = SELECTED_VARIANT;
-                guestCartAdd(product.id, variant ? variant.id : null, 1, {
+                guestCartAdd(product.id, variant ? variant.id : null, quantity, {
                     name: product.name,
                     image: currentVariantImage(product),
                     price: variant ? variant.price : product.price,
@@ -1135,22 +1135,23 @@ function setupButtons(product, slug) {
                     customization_price: customExtraAmount(),
                     ...(camp || {}),
                 });
+                window.trackEvent?.("add_to_cart", trackedCartItem);
 
                 localStorage.setItem("checkout_guest_items", JSON.stringify([{
                     product_id: product.id,
                     variant_id: variant ? variant.id : null,
-                    quantity: 1,
+                    quantity,
                     is_customized: custom.customized,
                     ...(camp ? { campaign: camp.campaign, surface: camp.surface || "campaign_page" } : {})
                 }]));
                 localStorage.removeItem("checkout_cart_ids");
 
-                window.location.href = "/checkout";
+                window.location.href = PWChannel.url("/checkout");
                 return;
             }
 
             try {
-                const payload = { product_id: product.id, quantity: 1 };
+                const payload = { product_id: product.id, quantity };
                 if (SELECTED_VARIANT) payload.variant_id = SELECTED_VARIANT.id;
                 if (custom.customized) payload.is_customized = true;
                 if (camp) {
@@ -1175,6 +1176,7 @@ function setupButtons(product, slug) {
                     toast?.(addData.message || "Failed to add cart");
                     return;
                 }
+                window.trackEvent?.("add_to_cart", trackedCartItem);
 
                 const cartRes = await fetch(`${API_BASE}/cart/`, {
                     headers: { "Authorization": `Bearer ${token}` }
@@ -1196,7 +1198,7 @@ function setupButtons(product, slug) {
                 localStorage.setItem("checkout_cart_ids", JSON.stringify([cartItem.id]));
                 localStorage.removeItem("checkout_guest_items");
 
-                window.location.href = "/checkout";
+                window.location.href = PWChannel.url("/checkout");
 
             } catch (err) {
                 console.error("BUY NOW ERROR:", err);
@@ -1312,13 +1314,6 @@ async function toggleWishlist(productId) {
     const token = localStorage.getItem("access") || localStorage.getItem("token");
     const variantId = SELECTED_VARIANT ? SELECTED_VARIANT.id : null;
 
-    if (typeof window.trackEvent === "function") {
-        window.trackEvent(IS_WISHLISTED ? "wishlist_remove" : "wishlist_add", {
-            product_id: productId,
-            variant_id: variantId,
-        });
-    }
-
     if (!token) {
         if (IS_WISHLISTED) {
             guestWishlistRemove(productId, variantId);
@@ -1337,6 +1332,7 @@ async function toggleWishlist(productId) {
             IS_WISHLISTED = true;
             toast?.("Added to wishlist ❤️");
         }
+        window.trackEvent?.(IS_WISHLISTED ? "wishlist_add" : "wishlist_remove", { product_id: productId, variant_id: variantId });
         renderWishlistState();
         updateWishlistCount?.();
         return;
@@ -1355,6 +1351,7 @@ async function toggleWishlist(productId) {
                 renderWishlistState();
                 updateWishlistCount();
                 toast?.("Removed from wishlist");
+                window.trackEvent?.("wishlist_remove", { product_id: productId, variant_id: variantId });
             }
         } else {
             const res = await fetch(`${API_BASE}/wishlist/add/`, {
@@ -1368,6 +1365,7 @@ async function toggleWishlist(productId) {
                 renderWishlistState();
                 updateWishlistCount();
                 toast?.("Added to wishlist ❤️");
+                window.trackEvent?.("wishlist_add", { product_id: productId, variant_id: variantId });
                 initWishlist(productId);
             }
         }

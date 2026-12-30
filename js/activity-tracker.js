@@ -73,17 +73,19 @@
 
    
     window.trackEvent = function (eventType, meta) {
-        meta = meta || {};
-        queue.push({
-            event_type: eventType,
-            page_url: window.location.pathname + window.location.search,
-            page_title: document.title || "",
-            referrer: document.referrer || "",
-            product_id: meta.product_id || null,
-            variant_id: meta.variant_id || null,
-            meta: meta,
-        });
-        if (IMPORTANT_EVENTS.includes(eventType)) flush(false);
+        try {
+            meta = meta || {};
+            queue.push({
+                event_type: eventType,
+                page_url: window.location.pathname + window.location.search,
+                page_title: document.title || "",
+                referrer: document.referrer || "",
+                product_id: meta.product_id || null,
+                variant_id: meta.variant_id || null,
+                meta: meta,
+            });
+            if (IMPORTANT_EVENTS.includes(eventType)) flush(false);
+        } catch (e) { }
     };
 
     

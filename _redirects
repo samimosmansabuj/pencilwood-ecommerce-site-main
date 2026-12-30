@@ -52,6 +52,14 @@
 /return-policy                      /return-policy.html    200
 /terms-and-conditions               /terms-and-conditions.html 200
 
+# Wholesale pages
+/wholesale                          /wholesale/product-list 302
+/wholesale/product-list             /product-list.html     200
+/wholesale/product/:slug            /product-details.html  200
+/wholesale/cart                     /cart.html             200
+/wholesale/checkout                 /checkout.html         200
+/wholesale/wishlist                 /wishlist.html         200
+
 # 4b. Landing pages: /lan/:product/:landing -> /lan/:landing/index.html
 /lan/:product/:landing               /lan/:landing/index.html 200
 

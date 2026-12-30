@@ -2,6 +2,7 @@
    STATE
 ========================================= */
 let checkoutData = null;
+let checkoutStartTracked = false;
 
 let selectedDistrictId = null;
 
@@ -724,6 +725,13 @@ function bindDistrictChange() {
 /* =========================================
    LOAD CHECKOUT SUMMARY (auth or guest)
 ========================================= */
+function ckTrackCheckoutStart(summary) {
+    const items = summary.items || [];
+    if (checkoutStartTracked || !items.length || !document.getElementById("checkoutProducts")) return;
+    checkoutStartTracked = true;
+    window.trackEvent?.("checkout_start", { total: summary.subtotal || 0, item_count: items.length });
+}
+
 async function loadCheckoutSummary() {
 
     try {
@@ -754,6 +762,7 @@ async function loadCheckoutSummary() {
             renderCheckoutProducts(data.data.items || []);
             renderOffers(data.data.offers || []);
             renderSummary(data.data.items || [], data.data.subtotal || 0);
+            ckTrackCheckoutStart(data.data);
             await revalidateAppliedCouponIfAny();
 
             GAInitiateCheckoutEvent(
@@ -797,6 +806,7 @@ async function loadCheckoutSummary() {
             renderCheckoutProducts(data.data.items || []);
             renderOffers(data.data.offers || []);
             renderSummary(data.data.items || [], data.data.subtotal || 0);
+            ckTrackCheckoutStart(data.data);
             await revalidateAppliedCouponIfAny();
 
             GAInitiateCheckoutEvent(
@@ -1487,14 +1497,6 @@ async function placeOrder() {
         const data = await res.json();
 
         if (data.status) {
-            if (typeof window.trackEvent === "function") {
-                window.trackEvent("order_placed", {
-                    order_id: data.order_id,
-                    total: checkoutData?.subtotal || 0,
-                    item_count: (checkoutData?.items || []).length,
-                });
-            }
-
             GAInitiatePurchaseEvent(
                 (checkoutData?.items || []).map(item => ({
                     id: item.product_id,
@@ -1621,6 +1623,12 @@ function toast(msg) {
 ========================================= */
 
 function showOrderSuccess(data) {
+
+    window.trackEvent?.("order_placed", {
+        order_id: data?.order_id,
+        total: checkoutData?.subtotal || 0,
+        item_count: (checkoutData?.items || []).length,
+    });
 
     localStorage.removeItem("checkout_cart_ids"); localStorage.removeItem("checkout_offer_picks");
     localStorage.removeItem("checkout_guest_items");
@@ -1984,7 +1992,7 @@ async function ckApplyPriceAction(l, act) {
 function ckGoCartIfEmpty(count) {
     if (count > 0) return;
     toast("Your checkout is empty");
-    setTimeout(() => { window.location.href = "/cart"; }, 800);
+    setTimeout(() => { window.location.href = PWChannel.url("/cart"); }, 800);
 }
 
 function ckApplyPriceActionGuest(l, act) {
@@ -2011,6 +2019,7 @@ function ckApplyPriceActionGuest(l, act) {
         if (window.PWCampaign) PWCampaign.guestSwitchToNormal(l.product_id, l.variant_id, l.campaign);
     }
     localStorage.setItem("checkout_guest_items", JSON.stringify(list));
+    if (act === "remove") window.trackEvent?.("remove_from_cart", { product_id: l.product_id, variant_id: l.variant_id || null });
     if (typeof updateCartCountFromBackend === "function") updateCartCountFromBackend();
     ckGoCartIfEmpty(list.length);
     return true;
@@ -2049,6 +2058,7 @@ async function ckApplyPriceActionServer(l, act) {
     const delRes = await fetch(`${API_BASE}/cart/remove/${cartId}/`, { method: "DELETE", headers: getAuthHeaders() });
     const delData = await delRes.json();
     if (!delData.status) { toast(delData.message || "Could not update the cart"); return false; }
+    if (act === "remove") window.trackEvent?.("remove_from_cart", { product_id: l.product_id, variant_id: l.variant_id || null });
 
     const next = ids.filter(x => x !== cartId);
     if (newId != null && !next.includes(newId)) next.push(newId);

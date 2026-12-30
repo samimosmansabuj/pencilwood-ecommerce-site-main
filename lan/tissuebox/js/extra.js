@@ -432,6 +432,7 @@ function setupModal() {
                 };
 
                 function handleOrderSuccess(bill) {
+                    window.trackEvent?.("order_placed", { order_id: bill?.order_id, landing_page_code: ENV.PRODUCT_LANDING_PAGE_ID });
                     GAInitiatePurchaseEvent(product_details_for_event_send(), displayTotal, null, customerData);
 
                     // Success UI

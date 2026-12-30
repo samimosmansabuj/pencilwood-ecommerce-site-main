@@ -737,6 +737,7 @@ orderForm.addEventListener("submit", async function (e) {
     await new Promise(resolve => setTimeout(resolve, 2000));
 
     function handleOrderSuccess(bill) {
+        window.trackEvent?.("order_placed", { order_id: bill?.order_id, landing_page_code: ENV.PRODUCT_LANDING_PAGE_ID });
         // ----- PIXEL PURCHASE SETUP -----
         GAInitiatePurchaseEvent(product_details_for_event_send(), summaryTotal, null, customerData);
 
