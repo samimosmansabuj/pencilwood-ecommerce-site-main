@@ -483,6 +483,7 @@ function getProductJsonForEventSend(){
 
 
 function showOrderSuccessModal(bill) {
+    window.trackEvent?.("order_placed", { order_id: bill?.order_id, landing_page_code: ENV.PRODUCT_LANDING_PAGE_ID });
     document.getElementById("orderSuccessOverlay")?.remove();
 
     const overlay = document.createElement("div");

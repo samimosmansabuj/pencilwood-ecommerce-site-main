@@ -80,7 +80,7 @@ function fixImage(img) {
 
 function openProduct(slug) {
     if (!slug) return;
-    window.location.href = `/product/${slug}`;
+    window.location.href = PWChannel.url(`/product/${slug}`);
 }
 
 /* =========================
@@ -124,6 +124,8 @@ async function addToWishlist(productId, snapshot = {}) {
 /* =========================
    LOAD WISHLIST (auth or guest)
 ========================= */
+let WISHLIST_ROWS = [];
+
 async function loadWishlist() {
     const container = document.getElementById("wishlistContainer");
     const emptyBox = document.getElementById("emptyWishlist");
@@ -223,6 +225,7 @@ async function loadWishlist() {
     if (countText) countText.textContent = `${items.length} Item${items.length > 1 ? "s" : ""}`;
 
     container.innerHTML = "";
+    WISHLIST_ROWS = items;
 
     items.forEach(item => {
         const image = fixImage(item.image);
@@ -280,6 +283,8 @@ async function removeWishlist(key) {
             });
             const data = await response.json();
             if (data.status) {
+                const row = WISHLIST_ROWS.find(i => i.key === key);
+                window.trackEvent?.("wishlist_remove", { product_id: row?.product_id, variant_id: row?.variant_id });
                 toast?.("Removed from wishlist");
                 loadWishlist();
                 updateWishlistCount?.();
@@ -299,6 +304,7 @@ async function removeWishlist(key) {
     const variantId = parts[1] && parts[1] !== "0" ? Number(parts[1]) : null;
 
     guestWishlistRemove(productId, variantId);
+    window.trackEvent?.("wishlist_remove", { product_id: productId, variant_id: variantId });
     toast?.("Removed from wishlist");
     loadWishlist();
     updateWishlistCount?.();
@@ -336,17 +342,20 @@ async function moveWishlistToCart(key) {
                 body: JSON.stringify({
                     product_id: item.product_id,
                     variant_id: item.variant_id || null,
-                    quantity: 1
+                    quantity: PWChannel.quantityFor(item.product_id)
                 })
             });
             const cartData = await cartRes.json();
 
             if (cartData.status) {
                 // wishlist থেকে remove করা (optional, যদি move করতে চান)
-                await fetch(`${API_BASE}/wishlist/remove/${serverId}/`, {
+                const tracked = { product_id: item.product_id, variant_id: item.variant_id || null };
+                window.trackEvent?.("add_to_cart", { ...tracked, quantity: 1 });
+                const removeRes = await fetch(`${API_BASE}/wishlist/remove/${serverId}/`, {
                     method: "DELETE",
                     headers: { "Authorization": `Bearer ${getToken()}` }
                 });
+                if (removeRes.ok) window.trackEvent?.("wishlist_remove", tracked);
 
                 toast?.("Moved to cart 🛒");
                 loadWishlist();
@@ -381,6 +390,7 @@ async function moveWishlistToCart(key) {
     });
 
     guestWishlistRemove(productId, variantId);
+    window.trackEvent?.("wishlist_remove", { product_id: productId, variant_id: variantId });
     toast?.("Moved to cart 🛒");
     loadWishlist();
     updateWishlistCount?.();

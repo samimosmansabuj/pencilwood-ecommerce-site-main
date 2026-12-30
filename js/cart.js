@@ -205,6 +205,8 @@ async function loadCartItems() {
                     quantity: i.quantity,
                     price: i.price,
                     total: i.total,
+                    min_quantity: i.min_quantity,
+                    wholesale_note: i.wholesale_note,
                     attributes: i.variant,
                     customization_note: i.customization_note || "",
                     is_customized: !!i.is_customized,
@@ -264,6 +266,8 @@ async function loadCartItems() {
                                 price: livePrice,
                                 discount_price: liveDiscount,
                                 stock: liveStock,
+                                min_quantity: live.min_quantity,
+                                wholesale_note: live.wholesale_note,
                             };
                             return (item.campaign && window.PWCampaign) ? PWCampaign.mergeGuestLine(merged, data) : merged;
                         });
@@ -290,6 +294,8 @@ async function loadCartItems() {
                     quantity: i.quantity,
                     price: unit,
                     total: unit * i.quantity,
+                    min_quantity: i.min_quantity,
+                    wholesale_note: i.wholesale_note,
                     attributes: i.attributes,
                     customization_note: i.customization_note || "",
                     is_customized: !!i.is_customized,
@@ -349,15 +355,16 @@ async function loadCartItems() {
                         ${variantText ? `<span style="color:#888;font-size:12px"> (${variantText})</span>` : ""}
                     </div>
                     ${cartCustomBadge(item)}
+                    ${PWChannel.noteHtml(item)}
                     ${cartCampaignTag(item)}
                     <div class="cart-total-price">৳ ${item.total}</div>
                     <div class="cart-subtotal-mini">${item.quantity} x ৳ ${item.price}</div>
                     ${stockWarning}
                 </div>
                 <div class="cart-qty">
-                    <button class="cart-qty-btn cart-qty-minus ${item.quantity <= 1 ? "disabled" : ""}"
-                        onclick="stepCartQty('${item.key}', -1)" aria-label="Decrease quantity" ${item.quantity <= 1 ? "disabled" : ""}>−</button>
-                    <span class="cart-qty-val">${item.quantity}</span>
+                    <button class="cart-qty-btn cart-qty-minus ${item.quantity <= (item.min_quantity || 1) ? "disabled" : ""}"
+                        onclick="stepCartQty('${item.key}', -1)" aria-label="Decrease quantity" ${item.quantity <= (item.min_quantity || 1) ? "disabled" : ""}>−</button>
+                    ${PWChannel.quantityHtml(item, "cart-qty-val", "stepCartQty")}
                     <button class="cart-qty-btn cart-qty-plus"
                         onclick="stepCartQty('${item.key}', 1)" aria-label="Increase quantity">+</button>
                 </div>
@@ -403,7 +410,7 @@ function goToCheckout() {
         localStorage.removeItem("checkout_cart_ids");
     }
 
-    window.location.href = "/checkout";
+    window.location.href = PWChannel.url("/checkout");
 }
 
 /* =========================
@@ -419,7 +426,10 @@ async function stepCartQty(key, delta) {
     const newQty = currentQty + delta;
 
     // Minimum is 1! Never 0 or negative, never auto-remove on minus!
-    if (newQty < 1) return;
+    if (newQty < (delta < 0 ? item.min_quantity || 1 : 1)) {
+        if (PWChannel.isWholesale) loadCartItems();
+        return;
+    }
 
     // Synchronous update in memory
     item.quantity = newQty;
@@ -438,7 +448,7 @@ async function stepCartQty(key, delta) {
         if (subtotalMini) subtotalMini.textContent = `${newQty} x ৳ ${item.price.toLocaleString()}`;
 
         if (minusBtn) {
-            if (newQty <= 1) {
+            if (newQty <= (item.min_quantity || 1)) {
                 minusBtn.classList.add("disabled");
                 minusBtn.setAttribute("disabled", "true");
             } else {
@@ -463,7 +473,7 @@ async function stepCartQty(key, delta) {
                     body: JSON.stringify({ quantity: item.quantity })
                 });
                 const data = await res.json();
-                if (!data.status) {
+                if (!data.status || PWChannel.isWholesale) {
                     loadCartItems();
                 }
             } catch (err) {
@@ -475,6 +485,7 @@ async function stepCartQty(key, delta) {
     } else {
         guestCartUpdateQty(item.product_id, item.variant_id, newQty, item.is_customized, item.campaign || null);
         updateCartCountFromBackend?.();
+        if (PWChannel.isWholesale) loadCartItems();
     }
 
     if (typeof loadCartDrawerItems === "function") {
@@ -502,9 +513,16 @@ async function removeCartItem(key) {
             headers: { "Authorization": `Bearer ${getToken()}` }
         });
         const data = await res.json();
-        if (data.status) loadCartItems();
+        if (data.status) {
+            window.trackEvent?.("remove_from_cart", { product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity });
+            loadCartItems();
+        }
     } else {
+        const countBefore = getGuestCart().length;
         guestCartRemove(item.product_id, item.variant_id, item.is_customized, item.campaign || null);
+        if (getGuestCart().length < countBefore) {
+            window.trackEvent?.("remove_from_cart", { product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity });
+        }
         loadCartItems();
         updateCartCountFromBackend?.();
     }

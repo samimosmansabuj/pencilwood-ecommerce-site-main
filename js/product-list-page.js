@@ -9,6 +9,7 @@ const PL_SORTS = {
 let PL_TREE = [];
 let PL_REQ = 0;
 let PL_FLAT = {};
+let PL_VIEWED_CATEGORY = "";
 
 function plFlatten(nodes, parents = [], out = {}) {
     nodes.forEach(n => {
@@ -43,7 +44,7 @@ function plUrl(state) {
     if (state.sort && state.sort !== "popularity") p.set("sort", state.sort);
     if (state.page > 1) p.set("page", state.page);
     const q = p.toString();
-    return "/product-list" + (q ? "?" + q : "");
+    return PWChannel.url("/product-list" + (q ? "?" + q : ""));
 }
 
 function plGo(state, push = true) {
@@ -147,6 +148,10 @@ async function plLoad() {
         plRenderPagination(state.page, totalPages);
 
         const cat = PL_FLAT[state.category];
+        if (res.ok && state.category !== PL_VIEWED_CATEGORY) {
+            PL_VIEWED_CATEGORY = state.category;
+            if (cat) window.trackEvent?.("category_view", { category_id: cat.node.id, category_slug: cat.node.slug, category_name: cat.node.name });
+        }
         if (total) total.textContent = `${cat ? cat.node.name + " · " : ""}${count} Products`;
     } catch (err) {
         console.error("LOAD PRODUCTS ERROR:", err);

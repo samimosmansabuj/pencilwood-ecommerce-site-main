@@ -2,6 +2,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/wholesale/product-list", "destination": "/product-list.html" },
+    { "source": "/wholesale/product/:slug", "destination": "/product-details.html?slug=:slug" },
+    { "source": "/wholesale/cart", "destination": "/cart.html" },
+    { "source": "/wholesale/checkout", "destination": "/checkout.html" },
+    { "source": "/wholesale/wishlist", "destination": "/wishlist.html" },
     {
       "source": "/lan/:product/:landing([a-zA-Z0-9_-]+)",
       "destination": "/lan/:landing/index.html"
@@ -32,6 +37,7 @@
     }
   ],
   "redirects": [
+    { "source": "/wholesale", "destination": "/wholesale/product-list", "permanent": false },
     {
       "source": "/campaign.html",
       "has": [

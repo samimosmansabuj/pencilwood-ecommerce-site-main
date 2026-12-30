@@ -117,7 +117,7 @@
   
       if (!drawer || !overlay) {
         // If component not yet in DOM, fallback to /cart
-        window.location.href = "/cart";
+        window.location.href = PWChannel.url("/cart");
         return;
       }
   
@@ -140,8 +140,8 @@
     function continueShoppingFromDrawer() {
       closeCartDrawer();
       const path = window.location.pathname;
-      if (!path.includes("product-list") && !path.includes("all_product")) {
-        window.location.href = "/product-list";
+      if (!path.includes("product-list")) {
+        window.location.href = PWChannel.url("/product-list");
       }
     }
   
@@ -191,6 +191,8 @@
               quantity: Number(i.quantity || 1),
               price: Number(i.price || 0),
               total: Number(i.total || (i.price * i.quantity)),
+              min_quantity: i.min_quantity,
+              wholesale_note: i.wholesale_note,
               attributes: i.variant || null,
               customization_note: i.customization_note || "",
               is_customized: !!i.is_customized,
@@ -249,6 +251,8 @@
                       price: livePrice,
                       discount_price: liveDiscount,
                       stock: liveStock,
+                      min_quantity: live.min_quantity,
+                      wholesale_note: live.wholesale_note,
                     };
                     return (item.campaign && window.PWCampaign) ? window.PWCampaign.mergeGuestLine(merged, data) : merged;
                   });
@@ -277,6 +281,8 @@
               quantity: qty,
               price: unit,
               total: unit * qty,
+              min_quantity: i.min_quantity,
+              wholesale_note: i.wholesale_note,
               attributes: i.attributes,
               customization_note: i.customization_note || "",
               is_customized: !!i.is_customized,
@@ -342,6 +348,7 @@
               <span class="drawer-item-title" title="${title}">${title}</span>
               ${variantStr ? `<span class="drawer-item-variant">${escapeHtml(variantStr)}</span>` : ""}
               ${customBadge(item)}
+              ${PWChannel.noteHtml(item)}
               ${campaignTag(item)}
               <div class="drawer-item-price-row">
                 <span class="drawer-item-total">৳ ${item.total.toLocaleString()}</span>
@@ -354,9 +361,9 @@
                 <i class="fa fa-trash-o"></i>
               </button>
               <div class="drawer-qty-pill">
-                <button class="drawer-qty-btn drawer-qty-minus ${item.quantity <= 1 ? "disabled" : ""}"
-                  onclick="stepDrawerQty('${item.key}', -1)" aria-label="Decrease quantity" ${item.quantity <= 1 ? "disabled" : ""}>−</button>
-                <span class="drawer-qty-val">${item.quantity}</span>
+                <button class="drawer-qty-btn drawer-qty-minus ${item.quantity <= (item.min_quantity || 1) ? "disabled" : ""}"
+                  onclick="stepDrawerQty('${item.key}', -1)" aria-label="Decrease quantity" ${item.quantity <= (item.min_quantity || 1) ? "disabled" : ""}>−</button>
+                ${PWChannel.quantityHtml(item, "drawer-qty-val", "stepDrawerQty")}
                 <button class="drawer-qty-btn drawer-qty-plus"
                   onclick="stepDrawerQty('${item.key}', 1)" aria-label="Increase quantity">+</button>
               </div>
@@ -413,7 +420,8 @@
       const newQty = currentQty + delta;
   
       // Minimum quantity is 1! Never 0 or negative, never auto-remove on minus!
-      if (newQty < 1) {
+      if (newQty < (delta < 0 ? item.min_quantity || 1 : 1)) {
+        if (PWChannel.isWholesale) loadCartDrawerItems();
         return;
       }
   
@@ -434,7 +442,7 @@
         if (unitEl) unitEl.textContent = `${newQty} × ৳ ${item.price.toLocaleString()}`;
   
         if (minusBtn) {
-          if (newQty <= 1) {
+          if (newQty <= (item.min_quantity || 1)) {
             minusBtn.classList.add("disabled");
             minusBtn.setAttribute("disabled", "true");
           } else {
@@ -465,7 +473,7 @@
               body: JSON.stringify({ quantity: item.quantity })
             });
             const data = await res.json();
-            if (!data.status) {
+            if (!data.status || PWChannel.isWholesale) {
               loadCartDrawerItems();
             }
           } catch (err) {
@@ -483,6 +491,7 @@
           gi.quantity = newQty;
           saveLocalGuestCart(guestCart);
         }
+        if (PWChannel.isWholesale) loadCartDrawerItems();
       }
   
       // Sync external cart page if open
@@ -524,18 +533,21 @@
           });
           const data = await res.json();
           if (data.status) {
-            loadCartDrawerItems();
-          } else {
-            loadCartDrawerItems();
+            window.trackEvent?.("remove_from_cart", { product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity });
           }
+          loadCartDrawerItems();
         } catch (err) {
           console.error("Drawer remove error:", err);
           loadCartDrawerItems();
         }
       } else {
         let guestCart = getLocalGuestCart();
+        const countBefore = guestCart.length;
         guestCart = guestCart.filter(i => !sameLine(i, item));
         saveLocalGuestCart(guestCart);
+        if (guestCart.length < countBefore) {
+          window.trackEvent?.("remove_from_cart", { product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity });
+        }
         loadCartDrawerItems();
       }
   
@@ -578,7 +590,7 @@
       }
   
       closeCartDrawer();
-      window.location.href = "/checkout";
+      window.location.href = PWChannel.url("/checkout");
     }
   
     /* =========================

@@ -1,0 +1,12 @@
+.pw-ws-hidden .pw-ws-link { display: none !important; }
+.pw-wholesale .subnav a.pw-ws-link,
+.pw-wholesale #drawer a.pw-ws-link,
+.pw-wholesale .mob-nav-item.pw-ws-link { font-weight: 700; text-decoration: underline; }
+.pw-ws-bar { padding: 6px 12px; text-align: center; font-size: 13px; font-weight: 600; background: #fdf3dc; color: #6b4e0f; }
+.pw-ws-unit { font-size: 11px; font-weight: 500; opacity: .75; }
+.pw-ws-box { margin: 0 0 12px; padding: 12px; border: 1px solid #e5d9bd; border-radius: 10px; font-size: 14px; }
+.pw-ws-box table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.pw-ws-box td { padding: 4px 0; border-bottom: 1px solid #eee3cc; }
+.pw-ws-box label { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.pw-ws-box input, input.pw-ws-qty { width: 72px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; text-align: center; }
+.pw-ws-note { color: #dc2626; font-size: 12px; }

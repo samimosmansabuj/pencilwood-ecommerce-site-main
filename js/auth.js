@@ -131,6 +131,7 @@ async function submitPasswordStep() {
 
         if (response.ok && data.status) {
             saveAuthData(data);
+            if (LOGIN_FLOW_ACTION === "set_password") window.trackEvent?.("signup", { method: "phone" });
 
             // 🔥 MERGE GUEST CART/WISHLIST
             await mergeGuestDataToAccount(data.access);
@@ -156,6 +157,10 @@ async function mergeGuestDataToAccount(token) {
     const guestCart = typeof getGuestCart === "function" ? getGuestCart() : [];
     const guestWishlist = typeof getGuestWishlist === "function" ? getGuestWishlist() : [];
 
+    const wholesale = PWChannel.guestDataForMerge();
+    guestCart.push(...wholesale.cart);
+    guestWishlist.push(...wholesale.wishlist);
+
     if (!guestCart.length && !guestWishlist.length) return;
 
     try {
@@ -171,11 +176,13 @@ async function mergeGuestDataToAccount(token) {
                     variant_id: i.variant_id,
                     quantity: i.quantity,
                     is_customized: !!i.is_customized,
-                    customization_note: i.customization_note || ""
+                    customization_note: i.customization_note || "",
+                    channel: i.channel
                 })),
                 wishlist: guestWishlist.map(i => ({
                     product_id: i.product_id,
-                    variant_id: i.variant_id
+                    variant_id: i.variant_id,
+                    channel: i.channel
                 }))
             })
         });
@@ -185,6 +192,7 @@ async function mergeGuestDataToAccount(token) {
             // merge success -> guest data clear kore dao
             if (typeof clearGuestCart === "function") clearGuestCart();
             if (typeof clearGuestWishlist === "function") clearGuestWishlist();
+            PWChannel.clearMergedGuestData();
         }
     } catch (err) {
         console.error("MERGE ERROR:", err);
@@ -374,6 +382,7 @@ async function handleGoogleCredential(response) {
 
         if (res.ok && data.status) {
             saveAuthData(data);
+            if (data.is_new_user) window.trackEvent?.("signup", { method: "google" });
             await mergeGuestDataToAccount(data.access);
 
             toast(data.is_new_user ? "Account ready ✅" : "Welcome back ✅");
